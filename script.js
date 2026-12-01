@@ -118,6 +118,8 @@ const schemeViewModeConfig = {
 
 let headerMap = {};
 let rows = [];
+let rejectedDecisionRows = [];
+let decisionAgingReady = false;
 let filteredRows = [];
 let approvedFilteredRows = [];
 let schemeOptions = [];
@@ -361,8 +363,6 @@ function updateAgingThresholdLabels() {
     setElementText('rankingPercentHeader', labels.ranking);
     setElementText('summaryOnTimeHeader', labels.onTime);
     setElementText('summaryLateHeader', labels.late);
-    setElementText('summaryOnTimePercentHeader', labels.ranking);
-    setElementText('summaryLatePercentHeader', labels.latePercent);
     updateSchemeViewLabels();
 }
 
@@ -533,6 +533,8 @@ async function handleLogout() {
     supabaseLoadPromise = null;
     if (supabaseClient) await supabaseClient.auth.signOut();
     rows = [];
+    rejectedDecisionRows = [];
+    decisionAgingReady = false;
     filteredRows = [];
     approvedFilteredRows = [];
     currentSummaryRows = [];
@@ -653,6 +655,9 @@ async function loadSupabaseDataInternal(loadToken) {
     if (supabaseLoadToken !== loadToken) return;
 
     rows = applySchemeMappings(expandAggregateRows(aggregates || []));
+    rejectedDecisionRows = applySchemeMappings(expandRejectedDecisions(aggregates || []));
+    decisionAgingReady = (aggregates || []).every(item =>
+        Number(item.status_rejected_count) === 0 || item.rejected_aging_day_counts != null);
     applicationRows = applySchemeMappingsToApplicationRows(normalizeDailyApplicationRows(dailyAggregates || []));
     officerRows = normalizeOfficerDailyRows(officerDailyAggregates || []);
     if (!rows.length) {
@@ -781,6 +786,8 @@ async function fetchAllAggregates(includeAgingDayCounts = true) {
         'approved_5_days_count',
         'approved_over_5_days_count',
         'status_migrated_count',
+        'status_rejected_count',
+        'rejected_aging_day_counts',
         includeAgingDayCounts ? 'approved_aging_day_counts' : ''
     ].filter(Boolean).join(',');
 
@@ -1020,6 +1027,25 @@ function expandAggregateRows(aggregates) {
         });
     });
     return expanded;
+}
+
+function expandRejectedDecisions(aggregates) {
+    return aggregates.flatMap(item => {
+        const rejected = Number(item.status_rejected_count || 0);
+        if (!rejected) return [];
+        const applicationType = item.application_type || 'lain-lain';
+        const base = {
+            appliedDate: new Date(Number(item.year), Number(item.month) - 1, 1),
+            scheme: item.scheme || '(Tiada skim)',
+            branch: item.branch || '(Tiada cawangan)',
+            applicationTypeLabel: typeLabels[applicationType] || titleCase(applicationType)
+        };
+        const counts = normalizeAgingDayCounts(item.rejected_aging_day_counts);
+        const missing = rejected - counts.reduce((total, [, count]) => total + count, 0);
+        const decisions = counts.map(([aging, decisionCount]) => ({ ...base, aging, decisionCount }));
+        if (missing > 0) decisions.push({ ...base, aging: null, decisionCount: missing });
+        return decisions;
+    });
 }
 
 function normalizeAgingDayCounts(value) {
@@ -1323,6 +1349,8 @@ function handleFile(file) {
             const parsed = parseCsv(event.target.result);
             headerMap = resolveHeaders(parsed.headers);
             rows = applySchemeMappings(normalizeRows(parsed.records));
+            rejectedDecisionRows = applySchemeMappings(normalizeRows(parsed.records, true));
+            decisionAgingReady = Boolean(headerMap.process && headerMap.status);
             if (!rows.length) throw new Error('Tiada rekod tarikh permohonan yang sah dijumpai.');
 
             dataRange = getDateRange(rows);
@@ -1418,7 +1446,7 @@ function normalizeHeader(value) {
     return String(value || '').trim().toLowerCase();
 }
 
-function normalizeRows(records) {
+function normalizeRows(records, rejectedOnly = false) {
     return records.map(record => {
         const appliedDate = parseAppDate(record[headerMap.appliedAt]);
         const approvedDate = parseAppDate(record[headerMap.approvedAt]);
@@ -1426,12 +1454,14 @@ function normalizeRows(records) {
 
         const type = (record[headerMap.applicationType] || '').toLowerCase();
         const applicationState = getApplicationState(record, approvedDate);
-        if (applicationState === 'rejected') return null;
+        if ((applicationState === 'rejected') !== rejectedOnly) return null;
         const isApproved = applicationState === 'approved';
         return {
             appliedDate,
             approvedDate,
-            aging: isApproved ? calculateWorkingDays(appliedDate, approvedDate) : null,
+            aging: (isApproved || rejectedOnly) && approvedDate &&
+                toIsoDate(approvedDate) >= toIsoDate(appliedDate)
+                ? calculateWorkingDays(appliedDate, approvedDate) : null,
             isApproved,
             scheme: record[headerMap.scheme] || '(Tiada skim)',
             branch: headerMap.subBranch
@@ -2820,18 +2850,32 @@ function updateRankingTable(approvedRows, bodyId = 'rankingTableBody') {
 function updateSummaryTable() {
     if (!rows.length) return;
 
-    const approvedRows = getSchemeViewRows(rows).filter(row => {
+    const note = document.getElementById('summaryDecisionDataNote');
+    if (!decisionAgingReady) {
+        currentSummaryRows = [];
+        document.getElementById('summaryTableBody').textContent = '';
+        document.getElementById('summaryTableFoot').textContent = '';
+        note.textContent = 'Data keputusan Gagal belum tersedia untuk jadual ini.';
+        note.hidden = false;
+        return;
+    }
+
+    const decisionRows = getSchemeViewRows([...rows.filter(row => row.isApproved), ...rejectedDecisionRows]).filter(row => {
         const branchMatch = selectedTableBranches.includes(row.branch);
         const schemeMatch = selectedTableSchemes.includes(getSchemeViewValue(row));
         const typeMatch = selectedTableTypes.includes(row.applicationTypeLabel);
-        return row.isApproved && branchMatch && schemeMatch && typeMatch;
+        return branchMatch && schemeMatch && typeMatch;
     });
 
-    const grouped = monthLabels.map((month, index) => ({ month, monthIndex: index, underFive: 0, overFive: 0 }));
-    approvedRows.forEach(row => {
+    const grouped = monthLabels.map(month => ({ month, total: 0, underFive: 0, overFive: 0 }));
+    decisionRows.forEach(row => {
         const item = grouped[row.appliedDate.getMonth()];
-        if (isWithinAgingThreshold(row)) item.underFive++;
-        else item.overFive++;
+        if (!item) return;
+        const count = row.decisionCount ?? 1;
+        item.total += count;
+        if (row.aging == null) return;
+        if (isWithinAgingThreshold(row)) item.underFive += count;
+        else item.overFive += count;
     });
 
     currentSummaryRows = grouped;
@@ -2839,25 +2883,29 @@ function updateSummaryTable() {
 
     const totalRow = grouped.reduce((total, row) => ({
         month: 'Jumlah Keseluruhan',
+        total: total.total + row.total,
         underFive: total.underFive + row.underFive,
         overFive: total.overFive + row.overFive
-    }), { month: 'Jumlah Keseluruhan', underFive: 0, overFive: 0 });
+    }), { month: 'Jumlah Keseluruhan', total: 0, underFive: 0, overFive: 0 });
 
     document.getElementById('summaryTableFoot').innerHTML = renderSummaryRow(totalRow);
+    const missing = totalRow.total - totalRow.underFive - totalRow.overFive;
+    note.hidden = missing === 0;
+    note.textContent = missing ? `${missing.toLocaleString('ms-MY')} keputusan tiada tarikh keputusan yang sah untuk pengiraan hari bekerja.` : '';
+}
+
+function summaryCountWithPercent(count, total, formatCount = String) {
+    return `${formatCount(count)} (${total ? ((count / total) * 100).toFixed(1) : '0.0'}%)`;
 }
 
 function renderSummaryRow(row) {
-    const total = row.underFive + row.overFive;
-    const underPercent = total ? (row.underFive / total) * 100 : 0;
-    const overPercent = total ? (row.overFive / total) * 100 : 0;
+    const localCount = count => count.toLocaleString('ms-MY');
     return `
         <tr>
             <td>${escapeHtml(row.month)}</td>
-            <td>${total.toLocaleString('ms-MY')}</td>
-            <td>${row.underFive.toLocaleString('ms-MY')}</td>
-            <td>${row.overFive.toLocaleString('ms-MY')}</td>
-            <td>${formatPercent(underPercent)}</td>
-            <td>${formatPercent(overPercent)}</td>
+            <td>${localCount(row.total)}</td>
+            <td>${summaryCountWithPercent(row.underFive, row.total, localCount)}</td>
+            <td>${summaryCountWithPercent(row.overFive, row.total, localCount)}</td>
         </tr>
     `;
 }
@@ -2869,16 +2917,13 @@ function downloadSummaryTable() {
     }
 
     const labels = getAgingThresholdLabels();
-    const headers = ['Bulan', 'Jumlah', labels.onTime, labels.late, labels.ranking, labels.latePercent];
+    const headers = ['Bulan', 'Jumlah', labels.onTime, labels.late];
     const body = currentSummaryRows.map(row => {
-        const total = row.underFive + row.overFive;
         return [
             row.month,
-            total,
-            row.underFive,
-            row.overFive,
-            total ? `${((row.underFive / total) * 100).toFixed(1)}%` : '0.0%',
-            total ? `${((row.overFive / total) * 100).toFixed(1)}%` : '0.0%'
+            row.total,
+            summaryCountWithPercent(row.underFive, row.total),
+            summaryCountWithPercent(row.overFive, row.total)
         ];
     });
 
