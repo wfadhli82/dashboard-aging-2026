@@ -119,6 +119,7 @@ const schemeViewModeConfig = {
 let headerMap = {};
 let rows = [];
 let rejectedDecisionRows = [];
+let excludedDecisionRows = [];
 let decisionAgingReady = false;
 let filteredRows = [];
 let approvedFilteredRows = [];
@@ -534,6 +535,7 @@ async function handleLogout() {
     if (supabaseClient) await supabaseClient.auth.signOut();
     rows = [];
     rejectedDecisionRows = [];
+    excludedDecisionRows = [];
     decisionAgingReady = false;
     filteredRows = [];
     approvedFilteredRows = [];
@@ -656,6 +658,11 @@ async function loadSupabaseDataInternal(loadToken) {
 
     rows = applySchemeMappings(expandAggregateRows(aggregates || []));
     rejectedDecisionRows = applySchemeMappings(expandRejectedDecisions(aggregates || []));
+    excludedDecisionRows = applySchemeMappings((aggregates || []).map(item => ({
+        ...getDecisionAggregateDimensions(item),
+        cancelCount: Number(item.status_cancel_count || 0),
+        terminatedCount: Number(item.status_terminated_count || 0)
+    })));
     decisionAgingReady = (aggregates || []).every(item =>
         Number(item.status_rejected_count) === 0 || item.rejected_aging_day_counts != null);
     applicationRows = applySchemeMappingsToApplicationRows(normalizeDailyApplicationRows(dailyAggregates || []));
@@ -787,6 +794,8 @@ async function fetchAllAggregates(includeAgingDayCounts = true) {
         'approved_over_5_days_count',
         'status_migrated_count',
         'status_rejected_count',
+        'status_cancel_count',
+        'status_terminated_count',
         'rejected_aging_day_counts',
         includeAgingDayCounts ? 'approved_aging_day_counts' : ''
     ].filter(Boolean).join(',');
@@ -1033,19 +1042,23 @@ function expandRejectedDecisions(aggregates) {
     return aggregates.flatMap(item => {
         const rejected = Number(item.status_rejected_count || 0);
         if (!rejected) return [];
-        const applicationType = item.application_type || 'lain-lain';
-        const base = {
-            appliedDate: new Date(Number(item.year), Number(item.month) - 1, 1),
-            scheme: item.scheme || '(Tiada skim)',
-            branch: item.branch || '(Tiada cawangan)',
-            applicationTypeLabel: typeLabels[applicationType] || titleCase(applicationType)
-        };
+        const base = getDecisionAggregateDimensions(item);
         const counts = normalizeAgingDayCounts(item.rejected_aging_day_counts);
         const missing = rejected - counts.reduce((total, [, count]) => total + count, 0);
         const decisions = counts.map(([aging, decisionCount]) => ({ ...base, aging, decisionCount }));
         if (missing > 0) decisions.push({ ...base, aging: null, decisionCount: missing });
         return decisions;
     });
+}
+
+function getDecisionAggregateDimensions(item) {
+    const applicationType = item.application_type || 'lain-lain';
+    return {
+        appliedDate: new Date(Number(item.year), Number(item.month) - 1, 1),
+        scheme: item.scheme || '(Tiada skim)',
+        branch: item.branch || '(Tiada cawangan)',
+        applicationTypeLabel: typeLabels[applicationType] || titleCase(applicationType)
+    };
 }
 
 function normalizeAgingDayCounts(value) {
@@ -1350,6 +1363,7 @@ function handleFile(file) {
             headerMap = resolveHeaders(parsed.headers);
             rows = applySchemeMappings(normalizeRows(parsed.records));
             rejectedDecisionRows = applySchemeMappings(normalizeRows(parsed.records, true));
+            excludedDecisionRows = rows.filter(row => row.cancelCount || row.terminatedCount);
             decisionAgingReady = Boolean(headerMap.process && headerMap.status);
             if (!rows.length) throw new Error('Tiada rekod tarikh permohonan yang sah dijumpai.');
 
@@ -1456,6 +1470,7 @@ function normalizeRows(records, rejectedOnly = false) {
         const applicationState = getApplicationState(record, approvedDate);
         if ((applicationState === 'rejected') !== rejectedOnly) return null;
         const isApproved = applicationState === 'approved';
+        const status = normalizeHeader(headerMap.status ? record[headerMap.status] : '');
         return {
             appliedDate,
             approvedDate,
@@ -1463,6 +1478,8 @@ function normalizeRows(records, rejectedOnly = false) {
                 toIsoDate(approvedDate) >= toIsoDate(appliedDate)
                 ? calculateWorkingDays(appliedDate, approvedDate) : null,
             isApproved,
+            cancelCount: Number(status === 'cancel' || status === 'cancelled'),
+            terminatedCount: Number(status === 'terminated'),
             scheme: record[headerMap.scheme] || '(Tiada skim)',
             branch: headerMap.subBranch
                 ? (record[headerMap.subBranch] || '(Tiada cawangan)')
@@ -2850,6 +2867,17 @@ function updateRankingTable(approvedRows, bodyId = 'rankingTableBody') {
 function updateSummaryTable() {
     if (!rows.length) return;
 
+    const matchesTableFilters = row => selectedTableBranches.includes(row.branch)
+        && selectedTableSchemes.includes(getSchemeViewValue(row))
+        && selectedTableTypes.includes(row.applicationTypeLabel);
+    const excludedNote = document.getElementById('summaryExcludedStatusNote');
+    const excluded = getSchemeViewRows(excludedDecisionRows).filter(matchesTableFilters).reduce((total, row) => {
+        total.cancel += row.cancelCount;
+        total.terminated += row.terminatedCount;
+        return total;
+    }, { cancel: 0, terminated: 0 });
+    excludedNote.textContent = `Jumlah ini tidak termasuk permohonan berstatus cancel (${excluded.cancel.toLocaleString('ms-MY')} permohonan) dan terminated (${excluded.terminated.toLocaleString('ms-MY')} permohonan)`;
+
     const note = document.getElementById('summaryDecisionDataNote');
     if (!decisionAgingReady) {
         currentSummaryRows = [];
@@ -2860,12 +2888,8 @@ function updateSummaryTable() {
         return;
     }
 
-    const decisionRows = getSchemeViewRows([...rows.filter(row => row.isApproved), ...rejectedDecisionRows]).filter(row => {
-        const branchMatch = selectedTableBranches.includes(row.branch);
-        const schemeMatch = selectedTableSchemes.includes(getSchemeViewValue(row));
-        const typeMatch = selectedTableTypes.includes(row.applicationTypeLabel);
-        return branchMatch && schemeMatch && typeMatch;
-    });
+    const decisionRows = getSchemeViewRows([...rows.filter(row => row.isApproved), ...rejectedDecisionRows])
+        .filter(matchesTableFilters);
 
     const grouped = monthLabels.map(month => ({ month, total: 0, underFive: 0, overFive: 0 }));
     decisionRows.forEach(row => {
