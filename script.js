@@ -2977,7 +2977,7 @@ function buildPiagamXlsx({ rows, year, threshold, cutoff, selection, exclusionNo
         `<row r="${row}" ht="${height}" customHeight="1">${cells.join('')}</row>`;
     const mergedRow = (row, text, height, style = 0) => rowXml(row, height, [textCell(`A${row}`, text, style)]);
     const rateCell = (col, quantity, row, value, total, style) =>
-        formulaCell(`${col}${row}`, `IF(D${row}=0,"n.a.",${quantity}${row}/D${row})`, total ? value / total : 'n.a.', style);
+        formulaCell(`${col}${row}`, `IFERROR(${quantity}${row}/D${row},"n.a.")`, total ? value / total : 'n.a.', style);
 
     const totals = { total: 0, underFive: 0, overFive: 0 };
     const months = new Intl.DateTimeFormat('ms-MY', { month: 'long', timeZone: 'UTC' });
