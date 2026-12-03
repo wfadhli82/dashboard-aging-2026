@@ -2934,30 +2934,129 @@ function renderSummaryRow(row) {
     `;
 }
 
-function downloadSummaryTable() {
+async function downloadSummaryTable() {
     if (!currentSummaryRows.length) {
-        showError('Tiada data jadual untuk download.');
+        showError('Tiada data jadual untuk dimuat turun.');
         return;
     }
 
-    const labels = getAgingThresholdLabels();
-    const headers = ['Bulan', 'Jumlah', labels.onTime, labels.late];
-    const body = currentSummaryRows.map(row => {
-        return [
-            row.month,
-            row.total,
-            summaryCountWithPercent(row.underFive, row.total),
-            summaryCountWithPercent(row.overFive, row.total)
-        ];
-    });
+    const button = document.getElementById('downloadSummaryBtn');
+    button.disabled = true;
+    try {
+        const year = Number(latestRun?.report_year) || dataRange.first?.getFullYear() || new Date().getFullYear();
+        const blob = await buildPiagamXlsx({
+            rows: currentSummaryRows,
+            year,
+            threshold: agingThreshold,
+            cutoff: dataRange.last,
+            selection: [
+                ['Skim', 'Scheme', selectedTableSchemes],
+                ['Cawangan', 'Branch', selectedTableBranches],
+                ['Jenis', 'Type', selectedTableTypes]
+            ].map(([label, filter, selected]) => {
+                const displayed = document.getElementById(`table${filter}FilterToggle`).textContent.trim();
+                return `${label}: ${displayed.startsWith('Semua') || !selected.length ? displayed : selected.join(', ')}`;
+            }),
+            exclusionNote: document.getElementById('summaryExcludedStatusNote').textContent
+        });
+        triggerDownload(blob, `laporan-piagam-${year}-${agingThreshold}-hari-${toIsoDate(dataRange.last || new Date())}.xlsx`);
+    } catch (error) {
+        showError(`Laporan Excel tidak dapat disediakan. ${error.message}`);
+    } finally {
+        button.disabled = false;
+    }
+}
 
-    const csv = [headers, ...body].map(row => row.map(csvEscape).join(',')).join('\r\n');
-    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `jadual-prestasi-keseluruhan-${getSchemeViewLabels().slug}-${agingThreshold}-hari-${toIsoDate(new Date())}.csv`;
-    link.click();
-    URL.revokeObjectURL(link.href);
+function buildPiagamXlsx({ rows, year, threshold, cutoff, selection, exclusionNote }) {
+    const textCell = (ref, value, style = 0) =>
+        `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
+    const numberCell = (ref, value, style = 3) => `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
+    const formulaCell = (ref, formula, value, style) =>
+        `<c r="${ref}" s="${style}"${typeof value === 'string' ? ' t="str"' : ''}><f>${escapeXml(formula)}</f><v>${escapeXml(value)}</v></c>`;
+    const rowXml = (row, height, cells) =>
+        `<row r="${row}" ht="${height}" customHeight="1">${cells.join('')}</row>`;
+    const mergedRow = (row, text, height, style = 0) => rowXml(row, height, [textCell(`A${row}`, text, style)]);
+    const rateCell = (col, quantity, row, value, total, style) =>
+        formulaCell(`${col}${row}`, `IF(D${row}=0,"n.a.",${quantity}${row}/D${row})`, total ? value / total : 'n.a.', style);
+
+    const totals = { total: 0, underFive: 0, overFive: 0 };
+    const months = new Intl.DateTimeFormat('ms-MY', { month: 'long', timeZone: 'UTC' });
+    const dataEndMonth = cutoff ? (cutoff.getFullYear() - year) * 12 + cutoff.getMonth() : 11;
+    const body = rows.map((item, month) => {
+        const row = month + 8;
+        const cells = month ? [] : [
+            numberCell('A8', 1, 2),
+            textCell('B8', `Prestasi keputusan permohonan dalam ${threshold} hari bekerja\n\nJumlah keputusan merangkumi Lulus dan Gagal.`, 0)
+        ];
+        cells.push(textCell(`C${row}`, months.format(new Date(Date.UTC(year, month, 1)))));
+        if (month <= dataEndMonth || item.total > 0) {
+            cells.push(numberCell(`D${row}`, item.total), numberCell(`E${row}`, item.underFive),
+                rateCell('F', 'E', row, item.underFive, item.total, 4),
+                numberCell(`G${row}`, item.overFive), rateCell('H', 'G', row, item.overFive, item.total, 4));
+        }
+        totals.total += item.total;
+        totals.underFive += item.underFive;
+        totals.overFive += item.overFive;
+        return rowXml(row, 16, cells);
+    });
+    const missing = totals.total - totals.underFive - totals.overFive;
+    const filterLines = selection.flatMap(line => {
+        if (line.length <= 100) return [line];
+        return line.match(/.{1,100}(?:\s+|$)|.{1,100}/gu).map(part => part.trim());
+    });
+    const contextRows = [exclusionNote, ...filterLines];
+    if (cutoff) contextRows.push(`Data sehingga ${formatDateFromIso(toIsoDate(cutoff))}`);
+    if (missing > 0) contextRows.push(
+        `${missing.toLocaleString('ms-MY')} keputusan tiada tarikh keputusan yang sah untuk pengiraan hari bekerja.`);
+    const sheetRows = [
+        mergedRow(2, 'LAPORAN PENILAIAN PENCAPAIAN PIAGAM PELANGGAN MAIWP', 24, 1),
+        mergedRow(3, `TAHUN ${year}`, 16, 2),
+        mergedRow(4, 'BAHAGIAN/UNIT : BAHAGIAN AGIHAN ZAKAT', 16, 2),
+        rowXml(6, 22, [
+            textCell('A6', 'BIL', 5), textCell('B6', 'PIAGAM PELANGGAN', 5),
+            textCell('C6', 'BULAN', 5), textCell('D6', 'JUMLAH KESELURUHAN', 5),
+            textCell('E6', 'MENEPATI', 5), textCell('F6', '', 5),
+            textCell('G6', 'TIDAK MENEPATI', 5), textCell('H6', '', 5)
+        ]),
+        rowXml(7, 17, [
+            ...['A', 'B', 'C', 'D'].map(col => textCell(`${col}7`, '', 5)),
+            textCell('E7', 'KUANTITI', 5), textCell('F7', '%', 5),
+            textCell('G7', 'KUANTITI', 5), textCell('H7', '%', 5)
+        ]),
+        ...body,
+        rowXml(20, 19, [
+            textCell('A20', 'JUMLAH KESELURUHAN', 6),
+            formulaCell('D20', 'SUM(D8:D19)', totals.total, 7),
+            formulaCell('E20', 'SUM(E8:E19)', totals.underFive, 7),
+            rateCell('F', 'E', 20, totals.underFive, totals.total, 8),
+            formulaCell('G20', 'SUM(G8:G19)', totals.overFive, 7),
+            rateCell('H', 'G', 20, totals.overFive, totals.total, 8)
+        ]),
+        ...contextRows.map((line, index) => mergedRow(22 + index, line, line.length > 100 ? 28 : 16))
+    ];
+
+    const columns = [7, 36, 16, 22, 13, 11, 13, 11].map((width, index) =>
+        `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"/>`).join('');
+    const merges = [
+        'A2:H2', 'A3:H3', 'A4:H4', 'A6:A7', 'B6:B7', 'C6:C7', 'D6:D7',
+        'E6:F6', 'G6:H6', 'A8:A19', 'B8:B19', 'A20:C20',
+        ...contextRows.map((_, index) => `A${22 + index}:H${22 + index}`)
+    ];
+    const worksheet = `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="16"/><cols>${columns}</cols><sheetData>${sheetRows.join('')}</sheetData><mergeCells count="${merges.length}">${merges.map(ref => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells><pageMargins left="0.25" right="0.25" top="0.25" bottom="0.25" header="0" footer="0"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/></worksheet>`;
+    return buildSingleSheetXlsxBlob('PIAGAM', worksheet, piagamStylesXml(), true);
+}
+
+function piagamStylesXml() {
+    const font = (size, bold = false, color = 'FF233B50') =>
+        `<font>${bold ? '<b/>' : ''}<sz val="${size}"/><color rgb="${color}"/><name val="Calibri"/></font>`;
+    const fill = color => `<fill><patternFill patternType="solid"><fgColor rgb="${color}"/><bgColor indexed="64"/></patternFill></fill>`;
+    const style = (fontId, fillId, numberFormat, align) =>
+        `<xf numFmtId="${numberFormat}" fontId="${fontId}" fillId="${fillId}" borderId="0" xfId="0" applyAlignment="1" applyFont="1" applyFill="1" applyNumberFormat="1"><alignment horizontal="${align}" vertical="center" wrapText="1"/></xf>`;
+    const formats = [
+        [0, 0, 0, 'left'], [1, 0, 0, 'center'], [2, 0, 0, 'center'], [0, 0, 3, 'right'],
+        [0, 0, 164, 'right'], [3, 2, 0, 'center'], [2, 3, 0, 'left'], [2, 3, 3, 'right'], [2, 3, 164, 'right']
+    ];
+    return `<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0%"/></numFmts><fonts count="4">${font(10)}${font(14, true)}${font(10, true)}${font(10, true, 'FFFFFFFF')}</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill('FF233B50')}${fill('FFE3EDF4')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${formats.length}">${formats.map(args => style(...args)).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 }
 
 async function copyOfficerSummary(role) {
@@ -3267,13 +3366,17 @@ function formatPdfNumber(value) {
 }
 
 async function buildVisitorXlsxBlob(rows) {
+    return buildSingleSheetXlsxBlob('Rekod Pengunjung', visitorWorksheetXml(rows), visitorStylesXml());
+}
+
+async function buildSingleSheetXlsxBlob(sheetName, worksheetXml, stylesXml, recalculate = false) {
     const zip = new JSZip();
     zip.file('[Content_Types].xml', visitorContentTypesXml());
     zip.folder('_rels').file('.rels', visitorRootRelsXml());
-    zip.folder('xl').file('workbook.xml', visitorWorkbookXml());
+    zip.folder('xl').file('workbook.xml', singleSheetWorkbookXml(sheetName, recalculate));
     zip.folder('xl').folder('_rels').file('workbook.xml.rels', visitorWorkbookRelsXml());
-    zip.folder('xl').file('styles.xml', visitorStylesXml());
-    zip.folder('xl').folder('worksheets').file('sheet1.xml', visitorWorksheetXml(rows));
+    zip.folder('xl').file('styles.xml', stylesXml);
+    zip.folder('xl').folder('worksheets').file('sheet1.xml', worksheetXml);
     return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 
@@ -3313,8 +3416,9 @@ function visitorRootRelsXml() {
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
 }
 
-function visitorWorkbookXml() {
-    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Rekod Pengunjung" sheetId="1" r:id="rId1"/></sheets></workbook>';
+function singleSheetWorkbookXml(sheetName, recalculate) {
+    const calculation = recalculate ? '<calcPr calcMode="autoNoTable" fullCalcOnLoad="1" iterate="1" iterateCount="100" iterateDelta="0.001"/>' : '';
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets><sheet name="${escapeXml(sheetName)}" sheetId="1" r:id="rId1"/></sheets>${calculation}</workbook>`;
 }
 
 function visitorWorkbookRelsXml() {
