@@ -1495,6 +1495,14 @@ canvas {
     height: 310px;
 }
 
+.trend-chart-scroll {
+    overflow-x: auto;
+}
+
+.trend-chart-scroll canvas {
+    width: max(100%, 720px) !important;
+}
+
 .table-wrap {
     overflow: auto;
     border: 1px solid var(--line);

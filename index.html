@@ -181,7 +181,7 @@
                             <strong id="approvedApplications">0</strong>
                         </article>
                         <article class="kpi-card pending">
-                            <span>Belum Diluluskan</span>
+                            <span>Belum Selesai</span>
                             <strong id="pendingApplications">0</strong>
                         </article>
                         <article class="kpi-card good">
@@ -202,19 +202,10 @@
                         <div class="panel-heading">
                             <div>
                                 <h2 id="trendChartTitle">Trend Kelulusan Dalam Tempoh 5 Hari Bekerja</h2>
-                            </div>
-                            <div class="segmented" role="radiogroup" aria-label="Metrik carta">
-                                <label>
-                                    <input type="radio" name="metricMode" value="count" checked>
-                                    <span>Bilangan</span>
-                                </label>
-                                <label>
-                                    <input type="radio" name="metricMode" value="percent">
-                                    <span>Peratus</span>
-                                </label>
+                                <p id="trendChartNote">Label: peratus (bilangan dalam tempoh / jumlah diluluskan).</p>
                             </div>
                         </div>
-                        <canvas id="trendChart"></canvas>
+                        <div class="trend-chart-scroll"><canvas id="trendChart" role="img" aria-label="Trend bulanan kadar kelulusan dan bilangan dalam tempoh"></canvas></div>
                     </section>
 
                     <section class="table-card">

@@ -30,6 +30,7 @@ const HOLIDAY_DATES_2026 = new Set([
 
 const monthLabels = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogos', 'Sept', 'Okt', 'Nov', 'Dis'];
 const defaultAgingThreshold = 5;
+const fiveDayTargetPercent = 85;
 const minAgingThreshold = 1;
 const maxAgingThreshold = 30;
 const agingThresholdStorageKey = 'dashboard-aging-threshold';
@@ -150,7 +151,6 @@ let applicationTypeOptions = [];
 let selectedApplicationBranches = [];
 let selectedApplicationSchemes = [];
 let selectedApplicationTypes = [];
-let metricMode = 'count';
 let schemeViewMode = 'detailed';
 let agingThreshold = defaultAgingThreshold;
 let currentSummaryRows = [];
@@ -230,12 +230,6 @@ document.addEventListener('DOMContentLoaded', () => {
         closeDashboardDrawer();
     });
 
-    document.querySelectorAll('input[name="metricMode"]').forEach(input => {
-        input.addEventListener('change', event => {
-            metricMode = event.target.value;
-            updateTrendChart(approvedFilteredRows);
-        });
-    });
     document.getElementById('dailyStartRange').addEventListener('input', updateDailyZoomFromInputs);
     document.getElementById('dailyEndRange').addEventListener('input', updateDailyZoomFromInputs);
     document.getElementById('dailyZoomResetBtn').addEventListener('click', resetDailyZoom);
@@ -794,6 +788,7 @@ async function fetchAllAggregates(includeAgingDayCounts = true) {
         'approved_over_5_days_count',
         'status_migrated_count',
         'status_rejected_count',
+        'status_pending_count',
         'status_cancel_count',
         'status_terminated_count',
         'rejected_aging_day_counts',
@@ -1027,12 +1022,26 @@ function expandAggregateRows(aggregates) {
                 isApproved: true
             });
         }
-        appendSyntheticRows(expanded, item.pending_count, {
+        const nonApprovedCount = Number(item.pending_count || 0);
+        const pendingStatusKnown = item.status_pending_count != null;
+        const pendingStatusCount = pendingStatusKnown ? Math.min(nonApprovedCount, Number(item.status_pending_count || 0)) : 0;
+        appendSyntheticRows(expanded, pendingStatusCount, {
             ...base,
             appliedDate: new Date(year, monthIndex, 1),
             approvedDate: null,
             aging: null,
-            isApproved: false
+            isApproved: false,
+            isPending: true,
+            pendingStatusKnown
+        });
+        appendSyntheticRows(expanded, nonApprovedCount - pendingStatusCount, {
+            ...base,
+            appliedDate: new Date(year, monthIndex, 1),
+            approvedDate: null,
+            aging: null,
+            isApproved: false,
+            isPending: false,
+            pendingStatusKnown
         });
     });
     return expanded;
@@ -1478,6 +1487,8 @@ function normalizeRows(records, rejectedOnly = false) {
                 toIsoDate(approvedDate) >= toIsoDate(appliedDate)
                 ? calculateWorkingDays(appliedDate, approvedDate) : null,
             isApproved,
+            isPending: applicationState === 'pending' && status !== 'cancel' && status !== 'cancelled' && status !== 'terminated',
+            pendingStatusKnown: true,
             cancelCount: Number(status === 'cancel' || status === 'cancelled'),
             terminatedCount: Number(status === 'terminated'),
             scheme: record[headerMap.scheme] || '(Tiada skim)',
@@ -2799,19 +2810,20 @@ function getGroupedLabelStep(count) {
 function updateKpis(activeRows, approvedRows) {
     const total = activeRows.length;
     const approved = approvedRows.length;
-    const pending = total - approved;
+    const pendingKnown = activeRows.every(row => row.pendingStatusKnown !== false);
+    const pending = activeRows.filter(row => row.isPending).length;
     const onTime = approvedRows.filter(isWithinAgingThreshold).length;
     const late = approved - onTime;
 
     document.getElementById('totalApplications').textContent = total.toLocaleString('ms-MY');
     document.getElementById('approvedApplications').textContent = approved.toLocaleString('ms-MY');
-    document.getElementById('pendingApplications').textContent = pending.toLocaleString('ms-MY');
+    document.getElementById('pendingApplications').textContent = pendingKnown ? pending.toLocaleString('ms-MY') : '—';
     document.getElementById('onTimeApplications').textContent = onTime.toLocaleString('ms-MY');
     document.getElementById('lateApplications').textContent = late.toLocaleString('ms-MY');
     document.getElementById('onTimePercent').textContent = approved ? `${((onTime / approved) * 100).toFixed(1)}%` : '0%';
 }
 
-function updateTrendChart(approvedRows, canvasId = 'trendChart', mode = metricMode) {
+function updateTrendChart(approvedRows, canvasId = 'trendChart') {
     const denominator = Array(12).fill(0);
     const numerator = Array(12).fill(0);
 
@@ -2821,11 +2833,14 @@ function updateTrendChart(approvedRows, canvasId = 'trendChart', mode = metricMo
         if (isWithinAgingThreshold(row)) numerator[month]++;
     });
 
-    const data = mode === 'percent'
-        ? numerator.map((value, index) => denominator[index] ? (value / denominator[index]) * 100 : 0)
-        : numerator;
-
-    renderLineChart(canvasId, monthLabels, data, mode === 'percent');
+    const targetApplies = agingThreshold === 5 && filteredRows.length > 0
+        && filteredRows.every(row => row.applicationType === 'new'
+            && schemePengagihanSet.has(row.scheme)
+            && !/PERUBATAN|DIALISIS|KESIHATAN/i.test(row.scheme));
+    setElementText('trendChartNote', targetApplies
+        ? 'Label: peratus (bilangan dalam 5 hari / jumlah diluluskan). Garis merah: sasaran rujukan 85%.'
+        : `Label: peratus (bilangan dalam ${agingThreshold} hari / jumlah diluluskan). Bulan tanpa kelulusan tiada kadar.`);
+    renderLineChart(canvasId, monthLabels, numerator, denominator, targetApplies ? fiveDayTargetPercent : null);
 }
 
 function updateRankingTable(approvedRows, bodyId = 'rankingTableBody') {
@@ -3788,12 +3803,12 @@ function buildPendingValidationExportRows(branchRows) {
     });
 }
 
-function renderLineChart(canvasId, labels, data, isPercent) {
+function renderLineChart(canvasId, labels, onTimeCounts, approvedCounts, targetPercent = null) {
     const canvas = document.getElementById(canvasId);
     const rect = canvas.getBoundingClientRect();
     const ratio = window.devicePixelRatio || 1;
-    const width = Math.max(460, Math.floor(rect.width || canvas.parentElement.clientWidth || 640));
-    const height = window.innerWidth < 820 ? 280 : 310;
+    const width = Math.max(720, Math.floor(rect.width || canvas.parentElement.clientWidth || 720));
+    const height = 340;
     canvas.width = width * ratio;
     canvas.height = height * ratio;
     canvas.style.height = `${height}px`;
@@ -3802,79 +3817,91 @@ function renderLineChart(canvasId, labels, data, isPercent) {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
-    const chart = { left: 48, top: 22, right: width - 14, bottom: height - 52 };
+    const chart = { left: 48, top: 48, right: width - 18, bottom: height - 46 };
     chart.width = chart.right - chart.left;
     chart.height = chart.bottom - chart.top;
-    const max = isPercent ? 100 : Math.max(...data, 1);
     const step = chart.width / Math.max(labels.length - 1, 1);
-
-    ctx.strokeStyle = '#d7e1ea';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(chart.left, chart.top);
-    ctx.lineTo(chart.left, chart.bottom);
-    ctx.lineTo(chart.right, chart.bottom);
-    ctx.stroke();
-
-    const points = data.map((value, index) => ({
-        x: chart.left + index * step,
-        y: chart.bottom - (value / max) * chart.height,
-        value
-    }));
-
-    const gradient = ctx.createLinearGradient(0, chart.top, 0, chart.bottom);
-    gradient.addColorStop(0, 'rgba(15, 107, 206, 0.24)');
-    gradient.addColorStop(1, 'rgba(15, 107, 206, 0.02)');
-
-    ctx.beginPath();
-    points.forEach((point, index) => index ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
-    ctx.lineTo(chart.right, chart.bottom);
-    ctx.lineTo(chart.left, chart.bottom);
-    ctx.closePath();
-    ctx.fillStyle = gradient;
-    ctx.fill();
-
-    ctx.beginPath();
-    points.forEach((point, index) => index ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
-    ctx.strokeStyle = '#0f6bce';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    ctx.font = '12px Segoe UI, Arial';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-
-    points.forEach((point, index) => {
-        ctx.beginPath();
-        ctx.arc(point.x, point.y, point.value ? 4 : 2.5, 0, Math.PI * 2);
-        ctx.fillStyle = point.value ? '#0f6bce' : '#cbd5e1';
-        ctx.fill();
-
-        if (point.value > 0) {
-            ctx.fillStyle = '#142334';
-            ctx.font = '800 12px Segoe UI, Arial';
-            ctx.fillText(isPercent ? `${point.value.toFixed(1)}%` : formatChartValue(point.value), point.x, Math.max(chart.top, point.y - 22));
-        }
-
-        ctx.fillStyle = '#64748b';
-        ctx.font = '12px Segoe UI, Arial';
-        ctx.fillText(labels[index], point.x, chart.bottom + 12);
+    const yFor = rate => chart.bottom - (rate / 100) * chart.height;
+    const points = labels.map((label, index) => {
+        const approved = Number(approvedCounts[index] || 0);
+        const onTime = Number(onTimeCounts[index] || 0);
+        return { x: chart.left + index * step, rate: approved ? (onTime / approved) * 100 : null, approved, onTime };
     });
 
+    ctx.font = '12px Segoe UI, Arial';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#64748b';
-    for (let index = 0; index <= 4; index++) {
-        const value = Math.round((max / 4) * index);
-        const y = chart.bottom - (index / 4) * chart.height;
-        ctx.fillText(isPercent ? `${value}%` : formatChartValue(value), chart.left - 8, y);
+    for (const tick of [0, 25, 50, 75, 100]) {
+        const y = yFor(tick);
+        ctx.strokeStyle = '#e3e9f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(chart.left, y);
+        ctx.lineTo(chart.right, y);
+        ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.fillText(`${tick}%`, chart.left - 8, y);
     }
 
-    if (!data.some(value => value > 0)) {
+    if (targetPercent != null) {
+        const targetY = yFor(targetPercent);
+        ctx.setLineDash([7, 5]);
+        ctx.strokeStyle = '#c92a2a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(chart.left, targetY);
+        ctx.lineTo(chart.right, targetY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#a61e1e';
+        ctx.font = '700 12px Segoe UI, Arial';
+        ctx.fillText(`Sasaran ${targetPercent}%`, chart.right - 4, targetY - 10);
+    }
+
+    ctx.strokeStyle = '#0f6bce';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    let connected = false;
+    points.forEach(point => {
+        if (point.rate == null) {
+            connected = false;
+            return;
+        }
+        const y = yFor(point.rate);
+        if (connected) ctx.lineTo(point.x, y);
+        else ctx.moveTo(point.x, y);
+        connected = true;
+    });
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    points.forEach((point, index) => {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '12px Segoe UI, Arial';
+        ctx.fillText(labels[index], point.x, chart.bottom + 17);
+        if (point.rate == null) {
+            ctx.fillText('—', point.x, chart.bottom - 17);
+            return;
+        }
+        const y = yFor(point.rate);
+        const belowTarget = targetPercent != null && point.rate < targetPercent;
+        ctx.beginPath();
+        ctx.arc(point.x, y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = belowTarget ? '#c92a2a' : '#0f6bce';
+        ctx.fill();
+        ctx.fillStyle = belowTarget ? '#a61e1e' : '#142334';
+        ctx.font = '700 11px Segoe UI, Arial';
+        const labelY = Math.max(13, y - 30);
+        ctx.fillText(`${point.rate.toFixed(1)}%`, point.x, labelY);
+        ctx.font = '11px Segoe UI, Arial';
+        ctx.fillText(`(${point.onTime.toLocaleString('ms-MY')}/${point.approved.toLocaleString('ms-MY')})`, point.x, labelY + 15);
+    });
+
+    if (!points.some(point => point.rate != null)) {
         ctx.fillStyle = '#64748b';
         ctx.textAlign = 'center';
         ctx.font = '800 14px Segoe UI, Arial';
-        ctx.fillText('Tiada data untuk filter ini', chart.left + chart.width / 2, chart.top + chart.height / 2);
+        ctx.fillText('Tiada kelulusan untuk filter ini', chart.left + chart.width / 2, chart.top + chart.height / 2);
     }
 }
 
