@@ -11,10 +11,10 @@
 </head>
 <body>
 <div class="shell">
-  <header class="hero"><div><p class="eyebrow">Rujukan vendor · i-Zakat</p><h1>Demo Keperluan Dashboard</h1><p>Contoh paparan untuk menu 1, 2, 3 dan 5 dashboard sedia ada.</p></div><span class="badge">DATA REKAAN · DEMO SAHAJA</span></header>
+  <header class="hero"><div><p class="eyebrow">Rujukan vendor · i-Zakat</p><h1>Demo Keperluan Dashboard</h1><p>Contoh paparan empat menu yang dicadangkan untuk i-Zakat.</p></div><span class="badge">DATA REKAAN · DEMO SAHAJA</span></header>
   <div class="notice"><strong>Perhatian:</strong> Semua angka, cawangan dan skim dalam fail ini ialah contoh rekaan. Fail ini berfungsi tanpa log masuk, internet atau akses kepada data i-Zakat.</div>
   <div class="layout">
-    <nav class="nav" aria-label="Menu demo"><div class="small">MENU YANG DICADANGKAN</div><button class="active" data-tab="application" aria-current="page">1 · Analisis Permohonan</button><button data-tab="five-day">2 · Kelulusan 5 Hari</button><button data-tab="comparison">3 · Perbandingan Tahun</button><button data-tab="pending">5 · Belum Diperaku</button></nav>
+    <nav class="nav" aria-label="Menu demo"><div class="small">MENU YANG DICADANGKAN</div><button class="active" data-tab="application" aria-current="page">1 · Analisis Permohonan</button><button data-tab="five-day">2 · Prestasi Kelulusan (Ageing)</button><button data-tab="approval">3 · Permohonan Belum Dilulus</button><button data-tab="pending">5 · Belum Diperaku</button></nav>
     <main class="panel">
       <section class="tab active" id="application">
         <div class="topline"><div><p class="eyebrow">Menu 1</p><h2>Analisis Permohonan</h2><p>Jumlah permohonan masuk, jenis, status dan trend mengikut tarikh.</p></div><span class="pill">Tarikh Mohon · contoh</span></div>
@@ -24,25 +24,26 @@
         <div class="table-card"><div class="table-tools"><div><h3>Top Skim</h3><p>Susunan berdasarkan bilangan permohonan dalam penapis semasa.</p></div></div><div class="table-wrap"><table><thead><tr><th>Skim</th><th>Permohonan</th><th>% daripada jumlah</th></tr></thead><tbody id="application-schemes"></tbody></table></div></div>
       </section>
       <section class="tab" id="five-day">
-        <div class="topline"><div><p class="eyebrow">Menu 2</p><h2>Dashboard Kelulusan 5 Hari</h2><p>Prestasi kelulusan berdasarkan hari bekerja dan ambang 5 hari.</p></div><span class="pill">Hari bekerja · contoh</span></div>
-        <div class="filters" id="five-day-filters"></div><p class="filter-note">Kadar 5 hari = kelulusan dalam 5 hari bekerja ÷ semua permohonan yang diluluskan.</p>
-        <div class="kpis" id="five-day-kpis"></div><div class="charts"><div class="chart-card chart-wide"><h3>Trend Kelulusan Dalam 5 Hari</h3><p>Bilangan kelulusan tepat masa mengikut bulan</p><div class="chart" id="five-day-chart"></div></div></div>
-        <div class="table-card"><h3>Ranking Prestasi Skim</h3><p>Disusun mengikut kadar kelulusan dalam 5 hari.</p><div class="table-wrap"><table><thead><tr><th>Skim</th><th>Kelulusan</th><th>≤ 5 hari</th><th>&gt; 5 hari</th><th>Kadar 5 hari</th></tr></thead><tbody id="five-day-ranking"></tbody></table></div></div>
+        <div class="topline"><div><p class="eyebrow">Menu 2</p><h2>Prestasi Kelulusan (Ageing)</h2><p>Prestasi kelulusan berdasarkan bilangan hari bekerja yang dipilih.</p></div><span class="pill">Hari bekerja · contoh</span></div>
+        <div class="filters" id="five-day-filters"></div><p class="filter-note" id="ageing-note">Kadar ≤ 5 hari = kelulusan dalam 5 hari bekerja ÷ semua permohonan yang diluluskan.</p>
+        <div class="kpis" id="five-day-kpis"></div><div class="charts"><div class="chart-card chart-wide"><h3 id="ageing-chart-title">Trend Kelulusan Dalam 5 Hari</h3><p>Bilangan kelulusan dalam had hari dipilih mengikut bulan</p><div class="chart" id="five-day-chart"></div></div></div>
+        <div class="table-card"><h3>Ranking Prestasi Skim</h3><p>Disusun mengikut kadar kelulusan dalam had hari dipilih.</p><div class="table-wrap"><table><thead><tr><th>Skim</th><th>Kelulusan</th><th id="ageing-on-time-head">≤ 5 hari</th><th id="ageing-late-head">&gt; 5 hari</th><th id="ageing-rate-head">Kadar ≤ 5 hari</th></tr></thead><tbody id="five-day-ranking"></tbody></table></div></div>
       </section>
-      <section class="tab" id="comparison">
-        <div class="topline"><div><p class="eyebrow">Menu 3</p><h2>Perbandingan 2025 / 2026</h2><p>Bandingkan volum dan prestasi kelulusan mengikut bulan yang sama.</p></div><span class="pill">2026 hingga Okt · contoh</span></div>
-        <div class="filters" id="comparison-filters"></div><p class="filter-note">Bulan November dan Disember 2026 tidak dipaparkan kerana di luar julat data contoh.</p>
-        <div class="kpis" id="comparison-kpis"></div><div class="charts"><div class="chart-card"><h3>Permohonan Mengikut Bulan</h3><p>2025 berbanding 2026</p><div class="chart" id="comparison-volume"></div></div><div class="chart-card"><h3>Kadar Kelulusan 5 Hari</h3><p>Peratus daripada permohonan diluluskan</p><div class="chart" id="comparison-rate"></div></div></div>
-        <div class="table-card"><h3>Ringkasan Bulanan</h3><p>Perbandingan setara untuk bulan Januari hingga Oktober.</p><div class="table-wrap"><table><thead><tr><th>Bulan</th><th>Mohon 2025</th><th>Mohon 2026</th><th>Lulus 2025</th><th>Lulus 2026</th><th>≤ 5 hari 2025</th><th>≤ 5 hari 2026</th></tr></thead><tbody id="comparison-table"></tbody></table></div></div>
+      <section class="tab" id="approval">
+        <div class="topline"><div><p class="eyebrow">Menu 3</p><h2>Permohonan Belum Dilulus</h2><p>Ringkasan permohonan yang masih menunggu keputusan kelulusan.</p></div><span class="pill">Agregat sahaja · contoh</span></div>
+        <div class="filters" id="approval-filters"></div><p class="filter-note">Data rekaan menu ini menggunakan status Processing + Pending. Definisi muktamad perlu disahkan dengan vendor.</p>
+        <div class="kpis" id="approval-kpis"></div>
+        <div class="table-card"><div class="table-tools"><div><h3>Format Laporan Belum Dilulus</h3><p>Susunan bulanan mengikut skim dan cawangan.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="search" id="approval-search" placeholder="Cari skim..." aria-label="Cari skim belum dilulus"><button class="button" id="approval-excel" type="button">Muat Turun Excel (Dummy)</button></div></div><div class="table-wrap"><table><thead><tr><th>Skim</th><th>JAN</th><th>FEB</th><th>MAC</th><th>APR</th><th>MEI</th><th>JUN</th><th>JUL</th><th>OGO</th><th>SEP</th><th>OKT</th><th>Jumlah</th></tr></thead><tbody id="approval-table"></tbody><tfoot id="approval-foot"></tfoot></table></div><p id="approval-download-note" role="status" hidden>Ini butang contoh. Fungsi eksport Excel sebenar perlu dibina dalam i-Zakat.</p></div>
+        <div class="table-card" style="margin-top:14px"><h3>Skim Belum Dipadankan</h3><p>Ruang semakan pemetaan, seperti menu Belum Diperaku.</p><div id="approval-unmapped"></div></div>
       </section>
       <section class="tab" id="pending">
         <div class="topline"><div><p class="eyebrow">Menu 5</p><h2>Permohonan Belum Diperaku</h2><p>Ringkasan baki mengikut cawangan, skim dan bulan permohonan.</p></div><span class="pill">Agregat sahaja · contoh</span></div>
         <div class="filters" id="pending-filters"></div><p class="filter-note">Paparan ini menggunakan bilangan agregat. Senarai nama atau nombor pengenalan tidak termasuk dalam demo.</p>
         <div class="kpis" id="pending-kpis"></div>
-        <div class="table-card"><div class="table-tools"><div><h3>Format Laporan Belum Diperaku</h3><p>Carian dan eksport CSV mengikut penapis semasa.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="search" id="pending-search" placeholder="Cari skim..." aria-label="Cari skim"><button class="button" id="export-csv" type="button">Muat turun CSV</button></div></div><div class="table-wrap"><table><thead><tr><th>Skim</th><th>JAN</th><th>FEB</th><th>MAC</th><th>APR</th><th>MEI</th><th>JUN</th><th>JUL</th><th>OGO</th><th>SEP</th><th>OKT</th><th>Jumlah</th></tr></thead><tbody id="pending-table"></tbody><tfoot id="pending-foot"></tfoot></table></div></div>
+        <div class="table-card"><div class="table-tools"><div><h3>Format Laporan Belum Diperaku</h3><p>Carian mengikut skim dan cawangan.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="search" id="pending-search" placeholder="Cari skim..." aria-label="Cari skim"><button class="button" id="pending-excel" type="button">Muat Turun Excel (Dummy)</button></div></div><div class="table-wrap"><table><thead><tr><th>Skim</th><th>JAN</th><th>FEB</th><th>MAC</th><th>APR</th><th>MEI</th><th>JUN</th><th>JUL</th><th>OGO</th><th>SEP</th><th>OKT</th><th>Jumlah</th></tr></thead><tbody id="pending-table"></tbody><tfoot id="pending-foot"></tfoot></table></div><p id="pending-download-note" role="status" hidden>Ini butang contoh. Fungsi eksport Excel sebenar perlu dibina dalam i-Zakat.</p></div>
         <div class="table-card" style="margin-top:14px"><h3>Skim Belum Dipadankan</h3><p>Rekod contoh yang memerlukan semakan pemetaan.</p><div id="pending-unmapped"></div></div>
       </section>
-      <aside class="spec"><h3>Nota untuk vendor i-Zakat</h3><ul><li>Empat menu ini ialah skop contoh. Sahkan definisi medan, status dan pemetaan skim dengan pemilik proses sebelum pembangunan.</li><li>Penapis perlu mempengaruhi semua KPI, carta, jadual dan fail eksport dalam menu berkenaan.</li><li>Asingkan <strong>Tarikh Mohon</strong> daripada tarikh permohonan lengkap; paparan ini berasaskan Tarikh Mohon.</li><li>Kelulusan 5 hari mesti menggunakan <strong>hari bekerja</strong> serta kalendar cuti yang diluluskan. Penyebut kadar ialah jumlah yang telah diluluskan.</li><li>Menu perbandingan hendaklah membandingkan tempoh setara dan melabel tarikh akhir data setiap tahun.</li><li>Menu belum diperaku memerlukan pemetaan skim rasmi serta senarai rekod yang belum dipadankan. Eksport perlu ikut cawangan dan penapis semasa.</li><li>Dalam sistem sebenar, kuatkuasakan akses pengguna dan elakkan memuat semua data atau semua menu sekali gus pada telefon.</li></ul></aside>
+      <aside class="spec"><h3>Nota untuk vendor i-Zakat</h3><ul><li>Empat menu ini ialah skop contoh. Sahkan definisi medan, status dan pemetaan skim dengan pemilik proses sebelum pembangunan.</li><li>Penapis perlu mempengaruhi semua KPI, carta, jadual dan fail eksport sebenar dalam menu berkenaan.</li><li>Asingkan <strong>Tarikh Mohon</strong> daripada tarikh permohonan lengkap; paparan ini berasaskan Tarikh Mohon.</li><li>Ageing mesti menggunakan <strong>hari bekerja</strong> serta kalendar cuti yang diluluskan. Pilihan had hari mesti mengubah KPI, carta dan ranking; penyebut kadar ialah jumlah yang telah diluluskan.</li><li>Dalam demo, “Belum Dilulus” hanya Processing + Pending. Sahkan definisi status sebenar sebelum pembangunan; jangan campurkan kes ditolak, dibatalkan atau ditamatkan tanpa keputusan proses.</li><li>Menu Belum Dilulus dan Belum Diperaku memerlukan pemetaan skim serta senarai rekod yang belum dipadankan. Eksport Excel sebenar perlu ikut cawangan dan penapis semasa.</li><li>Dalam sistem sebenar, kuatkuasakan akses pengguna dan elakkan memuat semua data atau semua menu sekali gus pada telefon.</li></ul></aside>
     </main>
   </div>
   <p class="foot">Fail demo kendiri untuk semakan aliran dan reka bentuk. Tiada data sebenar, API, akaun pengguna atau sambungan rangkaian.</p>
@@ -56,28 +57,34 @@
   const types=['Baharu','Penyambungan','Rayuan','Kadar Tambahan'];
   const fmt=n=>Math.round(n).toLocaleString('ms-MY');
   const pct=(a,b)=>b?`${(100*a/b).toFixed(1)}%`:'0.0%';
-  const state={application:{branch:'Semua',scheme:'Semua',type:'Semua'},'five-day':{branch:'Semua',scheme:'Semua',type:'Semua'},comparison:{branch:'Semua',scheme:'Semua',type:'Semua'},pending:{branch:'Semua'}};
+  const state={application:{branch:'Semua',scheme:'Semua',type:'Semua'},'five-day':{branch:'Semua',scheme:'Semua',type:'Semua',days:5},approval:{branch:'Semua'},pending:{branch:'Semua'}};
   const hash=(...parts)=>{let n=2166136261;for(const c of parts.join('|'))n=Math.imul(n^c.charCodeAt(0),16777619);return n>>>0};
   const data=[];
-  for(const year of [2025,2026])for(let month=0;month<(year===2026?10:12);month++)for(let day=1;day<=28;day++)for(const branch of branches)for(const scheme of schemes)for(const type of types){
-    const h=hash(year,month,day,branch,scheme,type);
+  for(let month=0;month<10;month++)for(let day=1;day<=28;day++)for(const branch of branches)for(const scheme of schemes)for(const type of types){
+    const h=hash(2026,month,day,branch,scheme,type);
     const total=1+(h%8),approved=Math.floor(total*(49+(h%36))/100),left=total-approved;
     const processing=Math.min(left,Math.floor(left*.44)),rejected=Math.min(left-processing,(h%5===0?1:0));
     const cancel=Math.min(left-processing-rejected,(h%17===0?1:0)),terminated=Math.min(left-processing-rejected-cancel,(h%29===0?1:0));
     const pending=left-processing-rejected-cancel-terminated;
-    const onTime=Math.floor(approved*(54+((h>>>6)%43))/100);
-    data.push({year,month,day,branch,scheme,type,total,approved,onTime,late:approved-onTime,processing,rejected,pending,cancel,terminated});
+    const ageingDays=[];for(let i=0;i<approved;i++){const bucket=(h+i*7)%100;ageingDays.push(bucket<70?1+(bucket%5):6+((bucket-70)%25))}
+    data.push({year:2026,month,day,branch,scheme,type,total,approved,ageingDays,processing,rejected,pending,cancel,terminated});
   }
   const pendingData=[];
   for(const branch of branches)for(const scheme of [...schemes,'Skim Contoh X (belum dipadankan)'])for(let month=0;month<10;month++)pendingData.push({branch,scheme,month,count:scheme.includes('X')?(hash(branch,month)%3):(3+hash(branch,scheme,month)%20),unmapped:scheme.includes('X')});
-  function optionList(items){return ['Semua',...items].map(x=>`<option value="${x}">${x}</option>`).join('')}
-  function initFilters(){for(const tab of ['application','five-day','comparison']){
-    const el=document.getElementById(`${tab}-filters`);
-    el.innerHTML=`<label>Cawangan<select data-filter="branch">${optionList(branches)}</select></label><label>Skim<select data-filter="scheme">${optionList(schemes)}</select></label><label>Jenis permohonan<select data-filter="type">${optionList(types)}</select></label>`;
-    el.querySelectorAll('select').forEach(select=>select.addEventListener('change',()=>{state[tab][select.dataset.filter]=select.value;render(tab)}));
+  const approvalData=[];
+  for(const branch of branches)for(const scheme of schemes)for(let month=0;month<10;month++){
+    const rows=data.filter(r=>r.branch===branch&&r.scheme===scheme&&r.month===month);
+    approvalData.push({branch,scheme,month,count:sum(rows,'processing')+sum(rows,'pending'),unmapped:false});
   }
-    const el=document.getElementById('pending-filters');el.innerHTML=`<label>Cawangan<select data-filter="branch">${optionList(branches)}</select></label>`;
-    el.querySelector('select').addEventListener('change',e=>{state.pending.branch=e.target.value;render('pending')});
+  function optionList(items){return ['Semua',...items].map(x=>`<option value="${x}">${x}</option>`).join('')}
+  function initFilters(){for(const tab of ['application','five-day']){
+    const el=document.getElementById(`${tab}-filters`);
+    el.innerHTML=`<label>Cawangan<select data-filter="branch">${optionList(branches)}</select></label><label>Skim<select data-filter="scheme">${optionList(schemes)}</select></label><label>Jenis permohonan<select data-filter="type">${optionList(types)}</select></label>${tab==='five-day'?`<label>Had ageing (hari bekerja)<select data-filter="days">${Array.from({length:30},(_,i)=>`<option value="${i+1}" ${i===4?'selected':''}>${i+1} hari</option>`).join('')}</select></label>`:''}`;
+    el.querySelectorAll('select').forEach(select=>select.addEventListener('change',()=>{state[tab][select.dataset.filter]=select.dataset.filter==='days'?Number(select.value):select.value;render(tab)}));
+  }
+    for(const tab of ['approval','pending']){const el=document.getElementById(`${tab}-filters`);el.innerHTML=`<label>Cawangan<select data-filter="branch">${optionList(branches)}</select></label>`;
+      el.querySelector('select').addEventListener('change',e=>{state[tab].branch=e.target.value;render(tab)});
+    }
   }
   function selected(tab,year){const s=state[tab];return data.filter(r=>r.year===year&&(s.branch==='Semua'||r.branch===s.branch)&&(s.scheme==='Semua'||r.scheme===s.scheme)&&(s.type==='Semua'||r.type===s.type))}
   function sum(rows,key){return rows.reduce((n,r)=>n+(r[key]||0),0)}
@@ -101,32 +108,29 @@
     const monthly=months.map((_,i)=>sum(rows.filter(r=>r.month===i),'total'));chart('application-monthly',months,[{name:'Permohonan',color:'#e08b28',values:monthly}]);
     const byScheme=[...group(rows,r=>r.scheme)].sort((a,b)=>b[1]-a[1]);document.getElementById('application-schemes').innerHTML=byScheme.map(([s,n])=>`<tr><td>${s}</td><td>${fmt(n)}</td><td>${pct(n,total)}</td></tr>`).join('')||'<tr><td colspan="3">Tiada rekod</td></tr>';
   }
-  function renderFiveDay(){const rows=selected('five-day',2026),total=sum(rows,'total'),approved=sum(rows,'approved'),onTime=sum(rows,'onTime'),late=sum(rows,'late');
-    document.getElementById('five-day-kpis').innerHTML=card('Jumlah Permohonan',fmt(total))+card('Telah Diluluskan',fmt(approved))+card('Belum Diluluskan',fmt(total-approved),'warn')+card('≤ 5 Hari Bekerja',fmt(onTime),'good')+card('> 5 Hari Bekerja',fmt(late),'warn')+card('Kadar 5 Hari',pct(onTime,approved),'good');
-    chart('five-day-chart',months,[{name:'≤ 5 hari',color:'#078363',values:months.map((_,i)=>sum(rows.filter(r=>r.month===i),'onTime'))}]);
-    const ranked=schemes.map(s=>{const part=rows.filter(r=>r.scheme===s);return {s,approved:sum(part,'approved'),onTime:sum(part,'onTime'),late:sum(part,'late')}}).filter(r=>r.approved).sort((a,b)=>b.onTime/b.approved-a.onTime/a.approved);
+  function withinDays(rows,days){return rows.reduce((n,r)=>n+r.ageingDays.filter(value=>value<=days).length,0)}
+  function renderFiveDay(){const rows=selected('five-day',2026),days=state['five-day'].days,total=sum(rows,'total'),approved=sum(rows,'approved'),onTime=withinDays(rows,days),late=approved-onTime;
+    document.getElementById('ageing-note').textContent=`Kadar ≤ ${days} hari = kelulusan dalam ${days} hari bekerja ÷ semua permohonan yang diluluskan.`;
+    document.getElementById('ageing-chart-title').textContent=`Trend Kelulusan Dalam ${days} Hari`;
+    document.getElementById('ageing-on-time-head').textContent=`≤ ${days} hari`;
+    document.getElementById('ageing-late-head').textContent=`> ${days} hari`;
+    document.getElementById('ageing-rate-head').textContent=`Kadar ≤ ${days} hari`;
+    document.getElementById('five-day-kpis').innerHTML=card('Jumlah Permohonan',fmt(total))+card('Telah Diluluskan',fmt(approved))+card('Belum Diluluskan',fmt(total-approved),'warn')+card(`≤ ${days} Hari Bekerja`,fmt(onTime),'good')+card(`> ${days} Hari Bekerja`,fmt(late),'warn')+card(`Kadar ≤ ${days} Hari`,pct(onTime,approved),'good');
+    chart('five-day-chart',months,[{name:`≤ ${days} hari`,color:'#078363',values:months.map((_,i)=>withinDays(rows.filter(r=>r.month===i),days))}]);
+    const ranked=schemes.map(s=>{const part=rows.filter(r=>r.scheme===s),approved=sum(part,'approved'),onTime=withinDays(part,days);return {s,approved,onTime,late:approved-onTime}}).filter(r=>r.approved).sort((a,b)=>b.onTime/b.approved-a.onTime/a.approved);
     document.getElementById('five-day-ranking').innerHTML=ranked.map(r=>`<tr><td>${r.s}</td><td>${fmt(r.approved)}</td><td>${fmt(r.onTime)}</td><td>${fmt(r.late)}</td><td>${pct(r.onTime,r.approved)}</td></tr>`).join('')||'<tr><td colspan="5">Tiada rekod</td></tr>';
   }
-  function renderComparison(){const a=selected('comparison',2025).filter(r=>r.month<10),b=selected('comparison',2026);const ta=sum(a,'total'),tb=sum(b,'total'),aa=sum(a,'approved'),ab=sum(b,'approved');
-    document.getElementById('comparison-kpis').innerHTML=card('Permohonan 2025',fmt(ta))+card('Permohonan 2026',fmt(tb))+card('Perubahan Permohonan',pct(tb-ta,ta))+card('Kadar 5 Hari 2025',pct(sum(a,'onTime'),aa))+card('Kadar 5 Hari 2026',pct(sum(b,'onTime'),ab));
-    const v25=months.map((_,i)=>sum(a.filter(r=>r.month===i),'total')),v26=months.map((_,i)=>sum(b.filter(r=>r.month===i),'total'));
-    chart('comparison-volume',months,[{name:'2025',color:'#0b72b5',values:v25},{name:'2026',color:'#e77d4b',values:v26}]);
-    const rates=rows=>months.map((_,i)=>{const m=rows.filter(r=>r.month===i);return sum(m,'approved')?100*sum(m,'onTime')/sum(m,'approved'):0});
-    chart('comparison-rate',months,[{name:'2025',color:'#0b72b5',values:rates(a)},{name:'2026',color:'#e77d4b',values:rates(b)}],true);
-    document.getElementById('comparison-table').innerHTML=months.map((m,i)=>{const x=a.filter(r=>r.month===i),y=b.filter(r=>r.month===i);return `<tr><td>${m}</td><td>${fmt(sum(x,'total'))}</td><td>${fmt(sum(y,'total'))}</td><td>${fmt(sum(x,'approved'))}</td><td>${fmt(sum(y,'approved'))}</td><td>${fmt(sum(x,'onTime'))}</td><td>${fmt(sum(y,'onTime'))}</td></tr>`}).join('');
+  function queueRows(tab){const query=document.getElementById(`${tab}-search`).value.trim().toLocaleLowerCase('ms-MY');const source=tab==='approval'?approvalData:pendingData;return source.filter(r=>(state[tab].branch==='Semua'||r.branch===state[tab].branch)&&r.scheme.toLocaleLowerCase('ms-MY').includes(query))}
+  function renderQueue(tab){const rows=queueRows(tab),total=sum(rows,'count'),mapped=rows.filter(r=>!r.unmapped),unmatched=rows.filter(r=>r.unmapped);const top=schemes.map(s=>[s,sum(mapped.filter(r=>r.scheme===s),'count')]).sort((a,b)=>b[1]-a[1])[0];
+    document.getElementById(`${tab}-kpis`).innerHTML=card(tab==='approval'?'Belum Dilulus':'Belum Diperaku',fmt(total),'warn')+card('Skim Tertinggi',fmt(top?.[1]||0),'',top?.[0]||'Tiada')+card('Belum Dipadankan',fmt(sum(unmatched,'count')),'warn');
+    const names=[...new Set(mapped.map(r=>r.scheme))],totals=Array(10).fill(0);
+    document.getElementById(`${tab}-table`).innerHTML=names.map(s=>{const cells=months.map((_,i)=>sum(mapped.filter(r=>r.scheme===s&&r.month===i),'count'));cells.forEach((n,i)=>totals[i]+=n);return `<tr><td>${s}</td>${cells.map(n=>`<td>${fmt(n)}</td>`).join('')}<td><strong>${fmt(cells.reduce((a,b)=>a+b,0))}</strong></td></tr>`}).join('')||'<tr><td colspan="12" class="empty">Tiada rekod</td></tr>';
+    document.getElementById(`${tab}-foot`).innerHTML=`<tr><td>Jumlah dipadankan</td>${totals.map(n=>`<td>${fmt(n)}</td>`).join('')}<td>${fmt(totals.reduce((a,b)=>a+b,0))}</td></tr>`;
+    document.getElementById(`${tab}-unmapped`).textContent=unmatched.length?`${fmt(sum(unmatched,'count'))} permohonan · Skim Contoh X (belum dipadankan)`:'Tiada rekod belum dipadankan untuk penapis ini.';
   }
-  function pendingRows(){const query=document.getElementById('pending-search').value.trim().toLocaleLowerCase('ms-MY');return pendingData.filter(r=>(state.pending.branch==='Semua'||r.branch===state.pending.branch)&&r.scheme.toLocaleLowerCase('ms-MY').includes(query))}
-  function renderPending(){const rows=pendingRows(),total=sum(rows,'count'),mapped=rows.filter(r=>!r.unmapped);const top=schemes.map(s=>[s,sum(mapped.filter(r=>r.scheme===s),'count')]).sort((a,b)=>b[1]-a[1])[0];
-    document.getElementById('pending-kpis').innerHTML=card('Belum Diperaku',fmt(total),'warn')+card('Skim Tertinggi',fmt(top?.[1]||0),'',top?.[0]||'Tiada')+card('Belum Dipadankan',fmt(sum(rows.filter(r=>r.unmapped),'count')),'warn');
-    const names=[...new Set(rows.filter(r=>!r.unmapped).map(r=>r.scheme))];let totals=Array(10).fill(0);
-    document.getElementById('pending-table').innerHTML=names.map(s=>{const cells=months.map((_,i)=>sum(rows.filter(r=>r.scheme===s&&r.month===i),'count'));cells.forEach((n,i)=>totals[i]+=n);return `<tr><td>${s}</td>${cells.map(n=>`<td>${fmt(n)}</td>`).join('')}<td><strong>${fmt(cells.reduce((a,b)=>a+b,0))}</strong></td></tr>`}).join('')||'<tr><td colspan="12" class="empty">Tiada rekod</td></tr>';
-    document.getElementById('pending-foot').innerHTML=`<tr><td>Jumlah dipadankan</td>${totals.map(n=>`<td>${fmt(n)}</td>`).join('')}<td>${fmt(totals.reduce((a,b)=>a+b,0))}</td></tr>`;
-    const unmatched=rows.filter(r=>r.unmapped);document.getElementById('pending-unmapped').textContent=unmatched.length?`${fmt(sum(unmatched,'count'))} permohonan · Skim Contoh X (belum dipadankan)`:'Tiada rekod belum dipadankan untuk penapis ini.';
-  }
-  function exportCsv(){const rows=pendingRows(),header=['Cawangan','Skim','Bulan','Bilangan','Status Pemetaan'];const values=[header,...rows.map(r=>[r.branch,r.scheme,months[r.month],r.count,r.unmapped?'Belum dipadankan':'Dipadankan'])];const csv='\ufeff'+values.map(row=>row.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='demo-belum-diperaku.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-  function render(tab){({application:renderApplication,'five-day':renderFiveDay,comparison:renderComparison,pending:renderPending})[tab]()}
+  function render(tab){({application:renderApplication,'five-day':renderFiveDay,approval:()=>renderQueue('approval'),pending:()=>renderQueue('pending')})[tab]()}
   document.querySelectorAll('.nav button').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.nav button').forEach(b=>{b.classList.toggle('active',b===button);b.removeAttribute('aria-current')});button.setAttribute('aria-current','page');document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.id===button.dataset.tab));render(button.dataset.tab)}));
-  document.getElementById('pending-search').addEventListener('input',renderPending);document.getElementById('export-csv').addEventListener('click',exportCsv);
+  for(const tab of ['approval','pending']){document.getElementById(`${tab}-search`).addEventListener('input',()=>renderQueue(tab));document.getElementById(`${tab}-excel`).addEventListener('click',()=>{document.getElementById(`${tab}-download-note`).hidden=false})}
   initFilters();renderApplication();
 })();
 </script>
